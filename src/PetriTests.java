@@ -40,7 +40,20 @@ public class PetriTests {
         weak.live();
         check("weak microbe dies when energy reaches 0", !weak.isAlive() && weak.getEnergy() == 0);
         check("dead microbe cannot eat", !weak.eat(10));
+        PetriDish dish = new PetriDish("", -3);
+        check("default dish name when blank", "dish".equals(dish.getName()));
+        check("default dish capacity when <= 0", dish.getCapacity() == 10);
+        check("dish rejects null microbe", !dish.addMicrobe(null));
 
+        Microbe d1 = new Microbe("A1", "E.coli", 85, 1.0);
+        Microbe d2 = new Microbe("A2", "Coccus", 40, 1.0);
+        check("add first microbe", dish.addMicrobe(d1));
+        check("add second microbe", dish.addMicrobe(d2));
+        check("alive count is 2", dish.countAlive() == 2);
+        check("total energy is 125", dish.totalEnergy() == 125);
+
+        dish.runCycle(10);
+        check("division increases count to 3", dish.getCount() == 3);
         System.out.println("Passed: " + passed + ", Failed: " + failed);
     }
 }
