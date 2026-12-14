@@ -2,58 +2,87 @@ public class PetriTests {
     private static int passed = 0;
     private static int failed = 0;
 
-    private static void check(String testName, boolean condition) {
+    private static void check(String name, boolean condition) {
         if (condition) {
-            passed = passed + 1;
+            passed++;
+            System.out.println("PASS: " + name);
         } else {
-            failed = failed + 1;
-            System.out.println("FAIL: " + testName);
+            failed++;
+            System.out.println("FAIL: " + name);
         }
     }
 
     public static void main(String[] args) {
-        Microbe m1 = new Microbe("  ", "", -5, 20.0);
-        check("default name when blank", "microbe".equals(m1.getName()));
-        check("default species when blank", "unknown".equals(m1.getSpecies()));
-        check("default energy when out of range", m1.getEnergy() == 50);
-        check("default size when out of range", m1.getSize() == 1.0);
-        check("starts at gen 1 and alive", m1.getGeneration() == 1 && m1.isAlive());
+        // Normal cases
+        Microbe m1 = new Microbe("Alpha", "E.coli", 60, 2.0);
+        check("Normal microbe initializes fields properly",
+                m1.getName().equals("Alpha")
+                        && m1.getSpecies().equals("E.coli")
+                        && m1.getEnergy() == 60
+                        && m1.getSize() == 2.0
+                        && m1.getGeneration() == 1
+                        && m1.isAlive());
 
-        Microbe m2 = new Microbe("B1", "E.coli");
-        check("2-arg constructor energy 50", m2.getEnergy() == 50);
-        check("2-arg constructor size 1.0", m2.getSize() == 1.0);
-        check("invalid name rejected", !m2.setName(""));
-        check("invalid size rejected", !m2.setSize(0.1));
-        check("valid size accepted", m2.setSize(2.0));
+        check("Normal eat increases energy and metabolism is ceil(size*3)",
+                m1.eat(20) && m1.getEnergy() == 80 && m1.metabolism() == 6);
 
-        check("eat caps at 100 without overflow", m2.eat(Integer.MAX_VALUE) && m2.getEnergy() == 100);
-        check("can divide at energy >= 80", m2.canDivide());
+        Microbe parent = new Microbe("Beta", "Bacillus", 90, 1.5);
+        Microbe child = parent.divide();
+        check("Normal division splits energy and creates gen 2 daughter",
+                child != null
+                        && parent.getEnergy() == 45
+                        && child.getEnergy() == 45
+                        && child.getName().equals("Beta-g2")
+                        && child.getGeneration() == 2
+                        && child.isAlive());
 
-        Microbe child = m2.divide();
-        check("divide creates daughter", child != null);
-        if (child != null) {
-            check("daughter generation is 2", child.getGeneration() == 2);
-            check("daughter name has -g2", child.getName().equals("B1-g2"));
-        }
+        // Boundary cases
+        Microbe boundary = new Microbe("Edge", "E.coli", 0, 0.5);
+        check("Boundary energy 0 stays alive until first live()",
+                boundary.getEnergy() == 0 && boundary.isAlive());
 
-        Microbe weak = new Microbe("Tiny", "Coccus", 2, 1.0);
-        weak.live();
-        check("weak microbe dies when energy reaches 0", !weak.isAlive() && weak.getEnergy() == 0);
-        check("dead microbe cannot eat", !weak.eat(10));
-        PetriDish dish = new PetriDish("", -3);
-        check("default dish name when blank", "dish".equals(dish.getName()));
-        check("default dish capacity when <= 0", dish.getCapacity() == 10);
-        check("dish rejects null microbe", !dish.addMicrobe(null));
+        boundary.live();
+        check("Boundary live() at 0 energy marks microbe dead with 0 energy",
+                !boundary.isAlive() && boundary.getEnergy() == 0);
 
-        Microbe d1 = new Microbe("A1", "E.coli", 85, 1.0);
-        Microbe d2 = new Microbe("A2", "Coccus", 40, 1.0);
-        check("add first microbe", dish.addMicrobe(d1));
-        check("add second microbe", dish.addMicrobe(d2));
-        check("alive count is 2", dish.countAlive() == 2);
-        check("total energy is 125", dish.totalEnergy() == 125);
+        Microbe capTest = new Microbe("Cap", "E.coli", 90, 10.0);
+        check("Boundary eat avoids integer overflow and caps at 100",
+                capTest.eat(Integer.MAX_VALUE) && capTest.getEnergy() == 100);
 
-        dish.runCycle(10);
-        check("division increases count to 3", dish.getCount() == 3);
+        PetriDish smallDish = new PetriDish("Small", 1);
+        Microbe extra = new Microbe("Extra", "E.coli");
+        check("Boundary dish capacity 1 accepts first and rejects second",
+                smallDish.add(capTest) && !smallDish.add(extra));
+
+        // Invalid cases
+        Microbe invalid = new Microbe("   ", "", 500, Double.NaN);
+        check("Invalid constructor values fall back to defaults without NaN",
+                invalid.getName().equals("microbe")
+                        && invalid.getSpecies().equals("unknown")
+                        && invalid.getEnergy() == 50
+                        && invalid.getSize() == 1.0);
+
+        check("Invalid setters and negative/zero food are rejected",
+                !invalid.setName("")
+                        && !invalid.setSize(Double.NaN)
+                        && !invalid.setSize(10.1)
+                        && !invalid.eat(0)
+                        && !invalid.eat(-15)
+                        && invalid.divide() == null);
+
+        PetriDish deadCleanupDish = new PetriDish("Cleanup", 3);
+        Microbe dieSoon = new Microbe("Doomed", "E.coli", 3, 2.0);
+        Microbe survivor = new Microbe("Survivor", "E.coli", 60, 1.0);
+        deadCleanupDish.add(dieSoon);
+        deadCleanupDish.add(survivor);
+        deadCleanupDish.tick();
+        int removed = deadCleanupDish.removeDead();
+        check("removeDead removes dead microbes and compacts array with no gaps",
+                removed == 1
+                        && deadCleanupDish.getCount() == 1
+                        && deadCleanupDish.get(0) == survivor
+                        && deadCleanupDish.get(1) == null);
+
         System.out.println("Passed: " + passed + ", Failed: " + failed);
     }
 }

@@ -86,7 +86,7 @@ public class Microbe {
         if (food > 100 - energy) {
             energy = 100;
         } else {
-            energy = energy + food;
+            energy += food;
         }
         return true;
     }
@@ -99,7 +99,7 @@ public class Microbe {
         if (!alive) {
             return;
         }
-        energy = energy - metabolism();
+        energy -= metabolism();
         if (energy <= 0) {
             energy = 0;
             alive = false;
@@ -115,21 +115,18 @@ public class Microbe {
             return null;
         }
         energy = energy / 2;
-        int nextGen = generation + 1;
-        Microbe daughter = new Microbe(name + "-g" + nextGen, species, energy, size);
-        daughter.generation = nextGen;
+        Microbe daughter = new Microbe(name + "-g" + (generation + 1), species, energy, size);
+        daughter.generation = generation + 1;
+        daughter.alive = true;
         return daughter;
     }
 
     @Override
     public String toString() {
-        String status;
-        if (alive) {
-            status = "alive";
-        } else {
-            status = "dead";
-        }
-        return name + " (" + species + ") gen " + generation + " | energy " + energy + " size " + size + " | " + status;
+        String status = alive ? "alive" : "dead";
+        return name + " | " + species + " | gen " + generation
+                + " | energy " + energy + " | size " + size + " | " + status;
     }
 }
+
 
