@@ -1,41 +1,49 @@
-Salim Lenbay Petri lab (Assignment 1)
+# Assignment 1 - Petri Lab
 
- 1. What the Program Does (and the main idea)
-This program simulates microbes living in a petri dish.
-- Microbe: Represents one microbe with a name, species, energy, size, generation, and alive status. It can eat to gain energy, burn energy each step, grow bigger, and divide into a new microbe when its energy is high enough (or dies if energy drops to zero).
-- PetriDish: Holds a group of microbes in slots, steps the simulation forward (`tick`), feeds them, removes dead ones, prints reports, and finds stats like the strongest microbe and average energy.
-- Main: Runs a sample simulation over multiple ticks so you can see microbes grow, split, and die off.
-- PetriTests: Runs automated tests to make sure all the methods work properly.
+## what the program does
 
-2.How to Compile and Run
-Open a terminal in the project folder and run these commands: (open the folder and press alt+d then type cmd and click enter)
+This program simulates microbes living in a petri dish. Each microbe eats, loses energy every tick depending on its size, can divide when its energy is at least 80, and dies if the energy hits 0. PetriDish keeps the microbes in an array and moves time forward with tick(), where the old microbes live first and daughters are added after. Main runs 8 ticks with 5 microbes so you can actually see a division and a death happen, and PetriTests checks the rules with simple pass and fail checks.
 
-javac -d out src/*.java  // Compiles all Java files inside the src folder and saves the compiled .class files in the out folder.
+## how to compile and run
 
-java -cp out Main       // Runs the Main class using the compiled files.
+in the project folder, run these in a terminal:
 
-java -cp out PetriTests // Runs the PetriTests class, which executes tests to check if the program works correctly.
+```
+javac -d out src/*.java
+java -cp out Main
+java -cp out PetriTests
+```
 
+the first one compiles everything into out/. the second one runs the simulation, the third one runs the tests.
 
-## 3. Screenshots (i cant place ss's here so i will send their location.)
-![Main simulation output](docs/screenshots/java%20-cp%20out%20Main.png)
+## screenshots
 
-![Main simulation output (second part)](docs/screenshots/java%20-cp%20out%202nd%20part.png)
+main output, first ticks:
 
-![PetriTests output](docs/screenshots/java%20-cp%20out%20PetriTests.png)
+![Main output first part](docs/screenshots/main-output.png)
 
-# 4. QUESTIONS
+main output, later ticks and the final summary:
 
+![Main output second part](docs/screenshots/main-output-2.png)
 
-(a) Why no setters for `species`, `energy`, and `generation`?
-`species` and `generation` are fixed once a microbe is created, and `energy` should only change through actions like eating, metabolism.
+all tests passing:
 
-(b) Why store `int before = count` in `tick()` even though a daughter with `energy <= 50` will not divide at the first tick?
-Storing `before` prevents the for loop from considering any microbe born in the current tick, because they should not be considered in the same tick.
+![PetriTests output](docs/screenshots/tests-passing.png)
 
-(c) One bug I encountered and how I fixed it
-When removing dead microbes in `PetriDish`, the array was leaving gaps or shifting slots incorrectly, so I fixed `removeDead()` to compact the array properly and checked it with `PetriTests`.
+## questions
 
-# 5. THE AI USE.
+why is there no setter for species, energy and generation?
 
-I used Gemini/Claude/GPT to help me understand this difficult assignment and its requirements, build and debug the code across "Microbe", "PetriDish", and "PetriTests" and "Main.java". Because without AI i would have never written this code.
+species is final, it's basically who the microbe is and it doesn't change after creation. generation also shouldn't change from outside, it only goes up when a microbe divides and the daughter gets generation + 1. energy has no setter because only the normal actions should change it, like eat, live and divide. if there was a public setter anyone could just set energy to whatever and break the 0 to 100 rule, or set a dead microbe back to life.
+
+why does tick() save before, even though a daughter couldn't divide in its first tick anyway?
+
+before is just how many microbes there were at the start of the tick. both loops only go from 0 to before - 1, so microbes born in this tick don't get processed in the same tick. a daughter has energy 50 or less so it couldn't divide right away, sure, but it would still lose energy in the live() loop if it was included. saving before also keeps the loop limit fixed while the array is growing.
+
+one bug i met:
+
+my first removeDead() left gaps in the array. dead microbes were removed but the living ones didn't always move left properly, so slots could have nulls in the middle and get(index) behaved weird. i fixed it by copying only the alive microbes to the front with a write index, keeping their order, then nulling the freed cells at the end and setting count to the new number. the test checks this by making sure the survivor ends up at index 0 and get(1) is null.
+
+## AI use
+
+I used Gemini, Claude and GPT while doing this assignment to understand some of the rules in the spec and to debug parts of Microbe, PetriDish, Main and PetriTests. I still had to compile it, run the tests and fix the mistakes that came up.
